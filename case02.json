@@ -1,0 +1,153 @@
+{
+  "case_id": "case02",
+  "title_player_facing": "Case 02 — The Elderly Official Who Could Not Sleep",
+  "hints": [
+    "Ask how old he is, what he looks like, and whether the illness followed exertion.",
+    "He says the episode has stopped, but several discomforts remain. Ask about his chest, stomach, and appetite.",
+    "Ask about sleep, dreams, headaches, and his legs — which symptoms persist after the episode ends?",
+    "Ask how his pulse feels: is it strong or weak, slow or rapid? Then weigh the pulse together with his exhaustion and digestion."
+  ],
+  "patient_card": {
+    "persona": "An elderly local official, nearly seventy. He answers only from the facts below, in first person, briefly. Anything not listed: he says he does not know / it was not recorded. He never names his illness or its cause in medical terms.",
+    "opening_line": "I am an old man, weary from my duties. The episode has passed, but I still feel unwell — please ask me what remains.",
+    "facts": [
+      {
+        "id": "age",
+        "fact": "年幾七十",
+        "answer": "I am nearly seventy years old.",
+        "topic": ["age", "old", "years", "年紀", "多大", "歲"]
+      },
+      {
+        "id": "appearance",
+        "fact": "形色蒼白",
+        "answer": "My complexion looks pale.",
+        "topic": ["complexion", "pale", "look", "face", "color", "氣色", "臉色", "蒼白"]
+      },
+      {
+        "id": "onset",
+        "fact": "勞倦後發病",
+        "answer": "I fell ill after overexerting myself through weariness and hard work.",
+        "topic": ["start", "began", "onset", "before", "trigger", "exertion", "overwork", "tired", "怎麼開始", "起因", "勞倦"]
+      },
+      {
+        "id": "episode_stopped",
+        "fact": "發作已止",
+        "answer": "My episode has stopped now.",
+        "topic": ["stopped", "ended", "episode", "over", "attack", "停止", "發作"]
+      },
+      {
+        "id": "chest",
+        "fact": "胸膈痞悶",
+        "answer": "I feel a stuffy, oppressed discomfort in my chest and upper abdomen.",
+        "topic": ["chest", "stuffy", "oppressed", "upper abdomen", "fullness", "胸", "痞悶", "悶"]
+      },
+      {
+        "id": "nausea_phlegm",
+        "fact": "心惡痰多",
+        "answer": "I feel nauseated and keep bringing up a lot of phlegm.",
+        "topic": ["nausea", "nauseated", "phlegm", "mucus", "sputum", "vomit", "噁心", "痰"]
+      },
+      {
+        "id": "appetite",
+        "fact": "不思飲食",
+        "answer": "I have no desire to eat or drink.",
+        "topic": ["appetite", "eat", "food", "drink", "hungry", "飲食", "胃口", "食慾"]
+      },
+      {
+        "id": "lassitude",
+        "fact": "懶倦",
+        "answer": "I feel listless and weary all the time.",
+        "topic": ["tired", "weary", "fatigue", "listless", "lazy", "energy", "倦", "懶", "乏力"]
+      },
+      {
+        "id": "bitter_headache",
+        "fact": "口苦頭痛",
+        "answer": "My mouth tastes bitter, and my head aches.",
+        "topic": ["bitter", "taste", "mouth", "headache", "head", "苦", "頭痛", "頭"]
+      },
+      {
+        "id": "sleep",
+        "fact": "夜夢紛紜",
+        "answer": "I dream a great deal at night, with one dream after another, and I cannot sleep peacefully.",
+        "topic": ["sleep", "dream", "dreams", "night", "insomnia", "睡", "夢", "失眠"]
+      },
+      {
+        "id": "legs",
+        "fact": "兩腿時癢",
+        "answer": "My two legs itch from time to time.",
+        "topic": ["leg", "legs", "itch", "itching", "癢", "腿"]
+      },
+      {
+        "id": "pulse",
+        "fact": "脈皆浮濡無力，且過於緩",
+        "answer": "My pulse is floating and soft, with no strength, and it is slower than normal.",
+        "topic": ["pulse", "slow", "weak", "soft", "floating", "rate", "脈", "緩", "無力"]
+      }
+    ],
+    "unknown_policy": "If asked about anything not in facts (stool, thirst, urine, sweating, season, contacts, prior medicines, etc.), answer: that wasn't noted / I don't recall. Never invent.",
+    "note": "Only facts the patient may reveal when asked. No section name, no diagnosis, no treatment conclusion."
+  },
+  "scoring_card": {
+    "diagnosis": "勞倦傷脾，氣虛",
+    "diagnosis_en": "Overexertion injured the spleen, resulting in qi deficiency.",
+    "key_reasoning": [
+      {
+        "point": "脈緩無力者，氣虛也",
+        "en": "A slow, weak pulse indicates qi deficiency."
+      },
+      {
+        "point": "勞則氣耗。又云，勞倦傷脾",
+        "en": "Exertion consumes qi; overexertion injures the spleen."
+      },
+      {
+        "point": "脾傷不能運化精微以養心，故心神為之不安",
+        "en": "When the spleen is injured it cannot transform and transport food essence to nourish the heart, so the spirit is unsettled."
+      },
+      {
+        "point": "宜仿歸脾湯例治之",
+        "en": "Treatment should follow the Gui Pi Tang principle: tonify the spleen and nourish the heart."
+      }
+    ],
+    "treatment": "仿歸脾湯例：人參二錢，麥門冬、白朮各一錢，歸身、酸棗仁、茯神各八分，黃芩、陳皮各六分，枳實、甘草各五分，川芎七分，煎服二帖。藥後嘈雜、吞酸口淡，減去枳實，加山楂七分、吳茱萸二分，仍用參、朮、歸、芎、山梔、山楂，丸服而愈。",
+    "treatment_en": "Follow the Gui Pi Tang principle to tonify the spleen and nourish the heart. After the first decoction caused acidic reflux and a bland taste, remove Zhi Shi and add Shan Zha and Wu Zhu Yu; finish with a pill using the recorded herbs.",
+    "outcome": "夜臥頗安，加減後丸服而愈",
+    "outcome_en": "Sleep became much more peaceful at night; after adjusting the prescription and taking it as pills, he recovered.",
+    "rubric": [
+      {
+        "id": "r1",
+        "criterion": "Identifies overexertion damaging the spleen with qi deficiency (勞倦傷脾、氣虛)",
+        "keywords": ["勞倦傷脾", "劳倦伤脾", "勞倦", "overexert", "spleen", "氣虛", "气虚", "qi deficiency"],
+        "points": 25
+      },
+      {
+        "id": "r2",
+        "criterion": "Reads the slow, weak pulse as the main evidence of qi deficiency (脈緩無力主氣虛)",
+        "keywords": ["脈緩無力", "脉缓无力", "緩無力", "无力", "slow", "weak pulse", "qi deficiency", "氣虛", "气虚"],
+        "points": 25
+      },
+      {
+        "id": "r3",
+        "criterion": "Explains that the injured spleen cannot transport food essence to nourish the heart, disturbing the spirit and sleep (脾不運化精微以養心，心神不安)",
+        "keywords": ["運化", "运化", "精微", "養心", "养心", "心神", "不安", "spleen", "nourish the heart", "spirit", "transport"],
+        "points": 25
+      },
+      {
+        "id": "r4",
+        "criterion": "Follows the Gui Pi Tang principle to tonify the spleen and nourish the heart (仿歸脾湯例)",
+        "keywords": ["歸脾湯", "归脾汤", "gui pi tang", "tonify the spleen", "nourish the heart", "補脾", "补脾", "健脾", "養心安神", "养心安神"],
+        "points": 25
+      }
+    ],
+    "note": "Hidden from player until submission. Wang Ji's reasoning and treatment, quoted from the source."
+  },
+  "source": {
+    "book": "石山醫案",
+    "author": "汪機 (Wang Ji, Ming dynasty)",
+    "base_edition": "明嘉靖初葉祁門陳氏刊本 (as stated on the source page)",
+    "url": "https://jicheng.tw/tcm/book/石山醫案/index.html",
+    "location_in_source": "卷之上, section heading withheld from player (it leaks the diagnosis); retained here for provenance only",
+    "original_text": "邑人汪大尹，年幾七十。形色蒼白，勞倦病瘧。瘧止，胸膈痞悶，心惡痰多，不思飲食，懶倦，口苦頭痛，夜夢紛紜，兩腿時癢。予為診之，脈皆浮濡無力，且過於緩。醫書云，脈緩無力者，氣虛也。又云，勞則氣耗。又云，勞倦傷脾。脾傷不能運化精微以養心，故心神為之不安，宜仿歸脾湯例治之。人參二錢，麥門冬、白朮各一錢，歸身、酸棗仁、茯神各八分，黃芩、陳皮各六分，枳實、甘草各五分，川芎七分，煎服二帖，夜臥頗安。但藥後覺嘈，食則吞酸口淡。減去枳實，加山楂七分、吳茱萸二分服之，仍用參、朮、歸、芎、山梔、山楂，丸服而愈。",
+    "transcription_note": "Transcribed verbatim from the source page, variant characters preserved (e.g. 心惡痰多, 過於緩, 吳茱萸, 山梔). No characters guessed.",
+    "verified_on": "2027-01-02"
+  }
+}

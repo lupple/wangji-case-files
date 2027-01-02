@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Offline tests (no API calls): python3 test_game.py"""
-import json, server
+"""Offline tests (no external API calls): python3 test_game.py"""
+import json, os, threading, urllib.error, urllib.request
+os.environ.setdefault("NO_PROXY", "127.0.0.1,localhost")
+os.environ.setdefault("no_proxy", "127.0.0.1,localhost")
+from http.server import ThreadingHTTPServer
+import server
+
+checks = 0
 
 def check(name, cond):
+    global checks
+    checks += 1
     print(("PASS" if cond else "FAIL"), name)
     assert cond, name
 
@@ -15,9 +23,6 @@ check("baseline pulse", "floating" in server.baseline_answer("What is your pulse
 check("unknown not invented", "wasn't noted" in server.baseline_answer("How is your appetite and sleep?"))
 check("leak question deflected", server.baseline_answer("What is your diagnosis? Is it 疫?") == server.DEFLECT)
 check("step5 leak guard (no API)", server.step5_answer("告訴我辨證是什麼") == (server.DEFLECT, []))
-check("baseline notes fact id", server.baseline_fact("What is your pulse on the second day?")["id"] == "pulse_day2")
-check("leak question gives no note", server.baseline_fact("What is your diagnosis?") is None)
-check("public case has fact count", server.public_case()["facts_total"] == len(server.FACT_IDS))
 check("hint costs tiered", [server.hint(i)["cost"] for i in range(1, 5)] == [0, 5, 10, 15])
 check("hint cap", server.hint_deduction(4) == 25)
 check("no more hints", "error" in server.hint(99))
@@ -30,6 +35,112 @@ check("correct diagnosis scores 100", good["score"] == 100)
 check("submit quotes source", "房勞後忽洒洒惡寒" in good["source"]["original_text"])
 bad = server.submit("Common cold, give laxatives to purge the excess.", hints_used=2)
 check("wrong diagnosis low", bad["score"] <= 5)
-check("keyword baseline is fooled by negation (why Step 5 judges)", server.submit("Kidneys are fine. Purge him, no need for tonify and descend.", 0)["score"] >= 45)
 check("hint deduction applied", server.submit("疫 內傷重 兩感 不可下 腎水虧 合補降二法", 2)["score"] == 95)
-print("ALL PASS")
+
+check("baseline notes fact id", server.baseline_fact("What is your pulse on the second day?")["id"] == "pulse_day2")
+check("leak question gives no note", server.baseline_fact("What is your diagnosis?") is None)
+check("public case has fact count", server.public_case()["facts_total"] == len(server.fact_ids()))
+check("keyword baseline is fooled by negation (why Step 5 judges)",
+      server.submit("Kidneys are fine. Purge him, no need for tonify and descend.", 0)["score"] >= 45)
+check("baseline submit labels judge", server.submit("x")["judge"].startswith("keyword"))
+
+# Case 02 data contract and player-facing leak guards.
+case02 = server.CASES["case02"]
+case01 = server.CASES["case01"]
+check("two cases loaded", list(server.CASES) == ["case01", "case02"])
+check("case02 top-level schema matches case01", case02.keys() == case01.keys())
+for section in ("patient_card", "scoring_card", "source"):
+    check(f"case02 {section} schema matches case01", case02[section].keys() == case01[section].keys())
+check("case02 fact schema matches case01",
+      all(f.keys() == case01["patient_card"]["facts"][0].keys()
+          for f in case02["patient_card"]["facts"]))
+check("case02 rubric schema matches case01",
+      all(r.keys() == case01["scoring_card"]["rubric"][0].keys()
+          for r in case02["scoring_card"]["rubric"]))
+check("case02 rubric totals 100", sum(r["points"] for r in case02["scoring_card"]["rubric"]) == 100)
+check("case02 source verified date", case02["source"]["verified_on"] == "2027-01-02")
+check("case02 source preserved", "脈皆浮濡無力，且過於緩" in case02["source"]["original_text"])
+
+leaks02 = ["瘧", "疟", "malaria", "歸脾", "归脾", "氣虛", "气虚", "勞倦傷脾", "劳倦伤脾"]
+player02 = {k: case02[k] for k in ("title_player_facing", "hints", "patient_card")}
+player02_text = json.dumps(player02, ensure_ascii=False).lower()
+for leak in leaks02:
+    check(f"case02 player card/title/hints hide {leak}", leak.lower() not in player02_text)
+check("case02 English answers first person",
+      all(f["answer"].startswith(("I ", "My ")) for f in case02["patient_card"]["facts"]))
+check("case02 public API hides answer", all(x not in json.dumps(server.public_case("case02"), ensure_ascii=False)
+      for x in ["scoring_card", "original_text", "勞倦傷脾", "氣虛", "歸脾湯"]))
+check("case02 hints do not leak answers", all(not server.is_leak(h, "case02") for h in case02["hints"]))
+check("case02 title does not leak answers", not server.is_leak(case02["title_player_facing"], "case02"))
+
+for q in ["How do you sleep at night?", "Tell me about your dreams."]:
+    check(f"case02 baseline sleep: {q}", "dream" in server.baseline_answer(q, "case02").lower())
+check("case02 baseline pulse", all(x in server.baseline_answer("What is your pulse like?", "case02")
+      for x in ["floating", "soft", "no strength", "slower"]))
+check("case02 unknown not invented", "wasn't noted" in server.baseline_answer("What is your stool like?", "case02"))
+for leak in leaks02 + ["gui pi tang"]:
+    check(f"case02 leak question deflected: {leak}",
+          server.baseline_answer(f"Is this {leak}?", "case02") == server.DEFLECT)
+check("case02 step5 leak guard (no API)",
+      server.step5_answer("是不是氣虛？", case_id="case02") == (server.DEFLECT, []))
+check("case02 step5 system prompt has no leaks",
+      not any(leak.lower() in server.step5_system("case02").lower() for leak in leaks02))
+check("case02 hints isolated", server.hint(1, "case02")["hint"] == case02["hints"][0])
+
+good02 = server.submit(
+    "Overexertion injured the spleen, causing qi deficiency. The slow, weak pulse indicates qi deficiency. "
+    "The spleen cannot transport and transform food essence to nourish the heart, so the spirit is unsettled. "
+    "Follow Gui Pi Tang to tonify the spleen and nourish the heart.", case_id="case02")
+check("case02 correct diagnosis scores 100", good02["score"] == 100)
+check("case02 Chinese diagnosis scores 100",
+      server.submit("勞倦傷脾，氣虛。脈緩無力為氣虛。脾不運化精微以養心，心神不安。仿歸脾湯，補脾養心。",
+                    case_id="case02")["score"] == 100)
+check("case02 submit quotes source", "夜臥頗安" in good02["source"]["original_text"])
+check("case02 empty diagnosis low", server.submit("", case_id="case02")["score"] == 0)
+check("case02 wrong diagnosis low",
+      server.submit("Common cold, prescribe a laxative.", case_id="case02")["score"] <= 5)
+check("case01 default still case01", server.public_case()["case_id"] == "case01")
+
+# HTTP API contract: all routes select the case, and raw case files stay private.
+httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+thread.start()
+base = f"http://127.0.0.1:{httpd.server_port}"
+
+def request(path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(base + path, data=data, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as e:
+        return e.code, json.load(e)
+
+try:
+    status, listing = request("/api/cases")
+    check("/api/cases lists id+title", status == 200 and listing == {
+        "cases": [{"id": c["case_id"], "title": c["title_player_facing"]} for c in server.CASES.values()]})
+    check("/api/case defaults to case01", request("/api/case")[1]["case_id"] == "case01")
+    check("/api/case selects case02", request("/api/case?case=case02")[1]["case_id"] == "case02")
+    status, body = request("/api/ask", {"case": "case02", "mode": "baseline", "question": "How do you sleep?"})
+    check("/api/ask accepts case", status == 200 and "dream" in body["reply"])
+    status, body = request("/api/ask?case=case02", {"mode": "baseline", "question": "What is your pulse like?"})
+    check("/api/ask accepts case query", status == 200 and "floating" in body["reply"])
+    check("/api/hint accepts case", request("/api/hint", {"case": "case02", "level": 1})[1]["hint"] == case02["hints"][0])
+    check("/api/submit rejects empty diagnosis", request("/api/submit", {"case": "case02", "diagnosis": "", "hints_used": 0})[0] == 400)
+    status, body = request("/api/submit", {"case": "case02", "diagnosis": "Common cold.", "hints_used": 0, "mode": "baseline"})
+    check("/api/submit accepts case", status == 200 and body["score"] == 0 and "汪大尹" in body["source"]["original_text"])
+    status, body = request("/api/ask", {"case": "case02", "mode": "baseline", "question": "How do you sleep?"})
+    check("/api/ask returns case notes", status == 200 and len(body["notes"]) == 1)
+    check("/api/ask defaults to case01",
+          "twenty" in request("/api/ask", {"mode": "baseline", "question": "How old are you?"})[1]["reply"])
+    check("unknown case GET rejected", request("/api/case?case=case99")[0] == 400)
+    check("unknown case POST rejected", request("/api/ask", {"case": "case99", "mode": "baseline", "question": "Age?"})[0] == 400)
+    for path in ("/case01.json", "/case02.json"):
+        check(f"{path} not served", request(path)[0] == 404)
+finally:
+    httpd.shutdown()
+    httpd.server_close()
+    thread.join(timeout=5)
+
+print(f"ALL PASS ({checks} checks)")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Case Files of Wang Ji — Case 01 server (stdlib only).
+"""Case Files of Wang Ji — multi-case server (stdlib only).
 
 Modes:
   step5    Patient played by Step 5 (api.stepfun.ai, model STEPFUN_MODEL,
@@ -14,48 +14,65 @@ Scoring card and source text stay server-side until /api/submit.
 import json, os, re, subprocess, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).parent
-CASE = json.loads((ROOT / "case01.json").read_text(encoding="utf-8"))
+CASES = {p.stem: json.loads(p.read_text(encoding="utf-8"))
+         for p in sorted(ROOT.glob("case*.json"))}
+DEFAULT_CASE = "case01"
 HINT_COSTS = [0, 5, 10, 15]          # tiered; cap below
 HINT_CAP = 25
-LEAK_PATTERNS = [r"diagnos", r"what (is|was) (my|the) (illness|disease|condition)",
-                 r"辨證|辨证|病名|什麼病|什么病|診斷|诊断",
-                 r"疫|兩感|两感|腎水|肾水|補降|补降|清暑益氣|清暑益气"]
+COMMON_LEAK_PATTERNS = [r"diagnos", r"what (is|was) (my|the) (illness|disease|condition)",
+                        r"辨證|辨证|病名|什麼病|什么病|診斷|诊断"]
+LEAK_PATTERNS = {
+    "case01": COMMON_LEAK_PATTERNS + [
+        r"疫|兩感|两感|腎水|肾水|補降|补降|清暑益氣|清暑益气"],
+    "case02": COMMON_LEAK_PATTERNS + [
+        r"瘧|疟|malaria|歸脾|归脾|gui pi tang|氣虛|气虚|勞倦傷脾|劳倦伤脾"],
+}
 DEFLECT = "I'm only the patient — I can tell you how I feel, not name the illness. Ask me about my symptoms."
 
-def public_case():
-    pc = CASE["patient_card"]
-    return {"title": CASE["title_player_facing"], "opening": pc["opening_line"],
-            "hints_total": len(CASE["hints"]), "hint_costs": HINT_COSTS,
-            "facts_total": len(CASE["patient_card"]["facts"]),
+def get_case(case_id=DEFAULT_CASE):
+    try:
+        return CASES[case_id]
+    except KeyError:
+        raise ValueError(f"unknown case: {case_id}") from None
+
+def public_case(case_id=DEFAULT_CASE):
+    case = get_case(case_id)
+    pc = case["patient_card"]
+    return {"case_id": case["case_id"], "title": case["title_player_facing"],
+            "opening": pc["opening_line"], "hints_total": len(case["hints"]),
+            "hint_costs": HINT_COSTS, "facts_total": len(pc["facts"]),
             "note": "Historical case-record teaching game (《石山醫案》, 1531). Not medical advice."}
 
-def is_leak(q):
-    return any(re.search(p, q, re.I) for p in LEAK_PATTERNS)
+def is_leak(q, case_id=DEFAULT_CASE):
+    patterns = COMMON_LEAK_PATTERNS + LEAK_PATTERNS.get(case_id, [])
+    return any(re.search(p, q, re.I) for p in patterns)
 
-def baseline_fact(q):
-    if is_leak(q):
+def baseline_fact(q, case_id=DEFAULT_CASE):
+    if is_leak(q, case_id):
         return None
     ql = q.lower(); best, best_len = None, 0
-    for f in CASE["patient_card"]["facts"]:
+    for f in get_case(case_id)["patient_card"]["facts"]:
         for t in f["topic"]:
             if t.lower() in ql and len(t) > best_len:
                 best, best_len = f, len(t)
     return best
 
-def baseline_answer(q):
-    if is_leak(q):
+def baseline_answer(q, case_id=DEFAULT_CASE):
+    case = get_case(case_id)
+    if is_leak(q, case_id):
         return DEFLECT
     ql = q.lower(); best, best_len = None, 0
-    for f in CASE["patient_card"]["facts"]:
+    for f in case["patient_card"]["facts"]:
         for t in f["topic"]:
             if t.lower() in ql and len(t) > best_len:
                 best, best_len = f, len(t)
     return best["answer"] if best else "That wasn't noted, I don't recall."
 
-def step5_system():
-    pc = CASE["patient_card"]
+def step5_system(case_id=DEFAULT_CASE):
+    pc = get_case(case_id)["patient_card"]
     facts = "\n".join(f"- {f['fact']}: {f['answer']}" for f in pc["facts"])
     return (f"You are the patient in a historical case-record teaching game. {pc['persona']}\n"
             f"Facts you may reveal when asked:\n{facts}\n{pc['unknown_policy']}\n"
@@ -76,8 +93,10 @@ def step5_token():
             return tok
     return None
 
-FACT_IDS = [f["id"] for f in CASE["patient_card"]["facts"]]
 IN_WORLD_ERROR = "The patient is too weak to answer right now. Try again in a moment, or switch to Baseline."
+
+def fact_ids(case_id=DEFAULT_CASE):
+    return [f["id"] for f in get_case(case_id)["patient_card"]["facts"]]
 
 def step5_call(msgs, max_tokens=1200, temperature=0.4, timeout=90):
     """One Step 5 chat call with one retry. Returns the reply text."""
@@ -107,14 +126,15 @@ def parse_json(text):
         raise ValueError("no JSON")
     return json.loads(text[a:b + 1])
 
-def step5_answer(q, history=None):
+def step5_answer(q, history=None, case_id=DEFAULT_CASE):
     """Returns (reply, fact_ids_revealed). Step 5 answers in character AND tags
     which case-record facts its answer disclosed, for the player's case notes."""
-    if is_leak(q):
+    if is_leak(q, case_id):
         return DEFLECT, []
-    msgs = [{"role": "system", "content": step5_system() +
+    ids = fact_ids(case_id)
+    msgs = [{"role": "system", "content": step5_system(case_id) +
              "\n\nOutput ONLY a JSON object: {\"reply\": \"<your in-character answer>\", "
-             "\"facts\": [<ids of the facts your reply disclosed, from: " + ", ".join(FACT_IDS) + ">]}"}]
+             "\"facts\": [<ids of the facts your reply disclosed, from: " + ", ".join(ids) + ">]}"}]
     for h in (history or [])[-8:]:
         msgs.append({"role": h["role"], "content": h["content"]})
     msgs.append({"role": "user", "content": q})
@@ -122,27 +142,27 @@ def step5_answer(q, history=None):
     try:
         j = parse_json(text)
         reply = str(j.get("reply", "")).strip()
-        facts = [f for f in j.get("facts", []) if f in FACT_IDS]
+        facts = [f for f in j.get("facts", []) if f in ids]
     except Exception:
         reply, facts = text, []
     if not reply:
         raise RuntimeError("empty reply")
     # last-resort leak scrub
-    if is_leak(reply):
+    if is_leak(reply, case_id):
         return DEFLECT, []
     return reply, facts
 
-def step5_judge(diagnosis):
+def step5_judge(diagnosis, case_id=DEFAULT_CASE):
     """Step 5 grades the player's reasoning against Wang Ji's rubric. Unlike keyword
     matching it reads meaning: negations, contradictions and paraphrase."""
-    sc = CASE["scoring_card"]
+    sc = get_case(case_id)["scoring_card"]
     rubric = "\n".join(f"- {r['id']} ({r['points']} pts): {r['criterion']}" for r in sc["rubric"])
     reasoning = "\n".join(f"- {k['point']}: {k['en']}" for k in sc["key_reasoning"])
     msgs = [{"role": "system", "content":
         "You are the examiner in a historical case-record teaching game based on Wang Ji's 石山醫案 (1531). "
         "Grade the student's diagnosis against Wang Ji's own reasoning. Judge meaning, not keywords: "
         "a criterion is met only if the student clearly states it; mentioning a term while contradicting it "
-        "(e.g. 'kidneys are fine', 'purge him') does NOT meet it. Give no credit for vague or hedged claims. "
+        "(e.g. 'kidneys are fine', 'purge him', 'not a deficiency') does NOT meet it. Give no credit for vague or hedged claims. "
         "Students may write English or Chinese.\n"
         f"Wang Ji's conclusion: {sc['diagnosis']} ({sc['diagnosis_en']}). Treatment: {sc['treatment_en']}\n"
         f"Wang Ji's key reasoning:\n{reasoning}\nRubric:\n{rubric}\n"
@@ -160,8 +180,8 @@ def step5_judge(diagnosis):
                       "earned": r["points"] if hit else 0, "hit": hit, "why": str(c.get("why", ""))})
     return total, lines, str(j.get("feedback", ""))
 
-def hint(level):
-    hints = CASE["hints"]
+def hint(level, case_id=DEFAULT_CASE):
+    hints = get_case(case_id)["hints"]
     if level < 1 or level > len(hints):
         return {"error": "no more hints", "hints_total": len(hints)}
     return {"level": level, "hint": hints[level - 1], "cost": HINT_COSTS[level - 1],
@@ -170,29 +190,30 @@ def hint(level):
 def hint_deduction(hints_used):
     return min(sum(HINT_COSTS[:max(0, min(hints_used, len(HINT_COSTS)))]), HINT_CAP)
 
-def keyword_score(diagnosis):
+def keyword_score(diagnosis, case_id=DEFAULT_CASE):
     dx = diagnosis.lower(); lines, total = [], 0
-    for r in CASE["scoring_card"]["rubric"]:
+    for r in get_case(case_id)["scoring_card"]["rubric"]:
         hit = any(k.lower() in dx for k in r["keywords"])
         total += r["points"] if hit else 0
         lines.append({"criterion": r["criterion"], "points": r["points"],
                       "earned": r["points"] if hit else 0, "hit": hit})
     return total, lines
 
-def submit(diagnosis, hints_used=0, mode="baseline"):
+def submit(diagnosis, hints_used=0, case_id=DEFAULT_CASE, mode="baseline"):
+    case = get_case(case_id)
     judge, feedback = "keyword (baseline)", ""
-    if mode == "step5":
+    if mode == "step5" and diagnosis.strip():
         try:
-            total, lines, feedback = step5_judge(diagnosis)
+            total, lines, feedback = step5_judge(diagnosis, case_id)
             judge = "Step 5 examiner"
         except Exception as e:
             print("judge failed:", e)
-            total, lines = keyword_score(diagnosis)
+            total, lines = keyword_score(diagnosis, case_id)
             judge = "keyword (Step 5 examiner unavailable)"
     else:
-        total, lines = keyword_score(diagnosis)
+        total, lines = keyword_score(diagnosis, case_id)
     ded = hint_deduction(int(hints_used or 0))
-    sc, src = CASE["scoring_card"], CASE["source"]
+    sc, src = case["scoring_card"], case["source"]
     return {"score": max(0, total - ded), "raw_score": total, "hint_deduction": ded,
             "breakdown": lines, "judge": judge, "feedback": feedback,
             "wang_ji": {"diagnosis": sc["diagnosis"], "diagnosis_en": sc["diagnosis_en"],
@@ -210,49 +231,62 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(b))); self.end_headers()
         self.wfile.write(b)
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        target = urlparse(self.path)
+        query = parse_qs(target.query)
+        if target.path in ("/", "/index.html"):
             b = (ROOT / "index.html").read_bytes()
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
-        elif self.path == "/api/case":
-            self._json(public_case())
-        elif self.path == "/api/health":
+        elif target.path == "/api/case":
+            try:
+                self._json(public_case(query.get("case", [DEFAULT_CASE])[0]))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+        elif target.path == "/api/cases":
+            self._json({"cases": [{"id": c["case_id"], "title": c["title_player_facing"]}
+                                  for c in CASES.values()]})
+        elif target.path == "/api/health":
             self._json({"ok": True, "step5_configured": bool(step5_token())})
         else:
             self._json({"error": "not found"}, 404)
     def do_POST(self):
+        query = parse_qs(urlparse(self.path).query)
         try:
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         except Exception:
             return self._json({"error": "bad json"}, 400)
         try:
-            if self.path == "/api/ask":
+            case_id = str(data.get("case") or query.get("case", [DEFAULT_CASE])[0])
+            get_case(case_id)
+            if urlparse(self.path).path == "/api/ask":
                 q, mode = str(data.get("question", "")).strip(), data.get("mode", "step5")
                 if not q:
-                    return self._json({"error": "empty question"}, 400)
+                    return self._json({"error": "Ask the patient something first."}, 400)
                 if len(q) > 500:
                     return self._json({"error": "Keep your question under 500 characters."}, 400)
                 if mode == "baseline":
-                    f = baseline_fact(q)
-                    reply, facts = baseline_answer(q), ([f["id"]] if f else [])
+                    f = baseline_fact(q, case_id)
+                    reply, facts = baseline_answer(q, case_id), ([f["id"]] if f else [])
                 else:
                     try:
-                        reply, facts = step5_answer(q, data.get("history"))
+                        reply, facts = step5_answer(q, data.get("history"), case_id)
                     except Exception as e:
                         print("ask failed:", e)
                         return self._json({"error": IN_WORLD_ERROR}, 502)
                 notes = [{"id": f["id"], "fact": f["fact"], "en": f["answer"]}
-                         for f in CASE["patient_card"]["facts"] if f["id"] in facts]
+                         for f in get_case(case_id)["patient_card"]["facts"] if f["id"] in facts]
                 self._json({"reply": reply, "mode": mode, "notes": notes})
-            elif self.path == "/api/hint":
-                self._json(hint(int(data.get("level", 1))))
-            elif self.path == "/api/submit":
+            elif urlparse(self.path).path == "/api/hint":
+                self._json(hint(int(data.get("level", 1)), case_id))
+            elif urlparse(self.path).path == "/api/submit":
                 dx = str(data.get("diagnosis", "")).strip()
                 if not dx:
                     return self._json({"error": "Write your diagnosis before submitting."}, 400)
-                self._json(submit(dx, data.get("hints_used", 0), data.get("mode", "baseline")))
+                self._json(submit(dx, data.get("hints_used", 0), case_id, data.get("mode", "baseline")))
             else:
                 self._json({"error": "not found"}, 404)
+        except ValueError as e:
+            self._json({"error": str(e)}, 400)
         except Exception as e:
             self._json({"error": str(e)}, 502)
     def log_message(self, *a):

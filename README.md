@@ -7,9 +7,10 @@
 Category: Games & Interactive Experiences · Team Qibo (solo) · StepUp Hackathon 2026
 
 A historical case-record teaching
-game: interrogate a patient played by **Step 5** from a real case in Wang
-Ji's 《石山醫案》 (1531), then submit your diagnosis and be scored against
-Wang Ji's own reasoning, quoted from the source. Not medical advice.
+game: choose one of two real cases in Wang Ji's 《石山醫案》 (1531),
+interrogate a patient played by **Step 5**, then submit your diagnosis and
+be graded against Wang Ji's own reasoning, quoted from the source. Not
+medical advice.
 
 ## Run
 
@@ -40,21 +41,26 @@ Python 3 stdlib only, no dependencies.
 | Correct, in English paraphrase | 75 | 100 |
 | Trap: "Kidneys are fine. Purge him, no need for tonify and descend." | 45 | 0 |
 | Correct, in 中文 | 100 | 100 |
+| Case 02 trap: "Not a deficiency at all; the spleen is fine. Clear heat and purge." | 50 | 0 |
+| Case 02 correct, in English paraphrase | — | 100 |
 
-Patient replies took 1.2 to 3.1 s; grading 2.7 to 3.5 s. Reproduce with
+Patient replies took 1.2 to 3.9 s; grading 2.3 to 3.3 s. Reproduce with
 `python3 live_test.py` (about 10 small calls).
 
 ## How to play
 
-1. Pick the patient engine: **Step 5 patient** or **Baseline (no Step 5)**.
+1. Pick a case: Case 01 (the young man who worsened after a tonic) or
+   Case 02 (the elderly official who could not sleep). Switching resets the
+   conversation, notes, hints and score.
+2. Pick the patient engine: **Step 5 patient** or **Baseline (no Step 5)**.
    Same case, same questions — the baseline is a deterministic keyword mock,
    so judges can see exactly what Step 5 adds (natural multi-fact answers,
    graceful "not recorded" instead of canned lines).
-2. Ask the patient questions. He answers only from the case record
+3. Ask the patient questions. He answers only from the case record
    (Truth Ledger): facts not in the record get "that wasn't noted", and he
    will not name his illness — leading/diagnosis questions are deflected.
-3. Take tiered hints if stuck (costs 0 / 5 / 10 / 15 points, capped at 25).
-4. Submit your diagnosis (English or 中文). Step 5 grades it server-side
+4. Take tiered hints if stuck (costs 0 / 5 / 10 / 15 points, capped at 25).
+5. Submit your diagnosis (English or 中文). Step 5 grades it server-side
    against Wang Ji's reasoning (keyword scoring in Baseline, or if Step 5 is
    unreachable); the reveal quotes the original text with its source.
 
@@ -70,23 +76,32 @@ Patient replies took 1.2 to 3.1 s; grading 2.7 to 3.5 s. Reproduce with
 - The patient system prompt is built only from the patient card
   (persona + facts + unknown policy). The scoring card and source text
   never leave the server before submission (`/api/case` is player-facing
-  only; `case01.json` itself is not served).
+  only; `case01.json` and `case02.json` themselves are not served).
+
+## Multi-case API
+
+- `GET /api/cases` lists cases; `GET /api/case?case=case02` returns the
+  player-facing card.
+- `POST /api/ask`, `/api/hint`, `/api/submit` take `"case"` in the body (or
+  `?case=`), default `case01`; unknown cases return 400. `/api/ask` returns
+  `notes` (disclosed facts); `/api/submit` takes `"mode": "step5"` for the
+  Step 5 examiner.
 
 ## Status (2027-01-02)
 
-- Case 01 playable end-to-end: ask (Step 5 + baseline) → hints → submit →
-  scored reveal with quoted source. Source-verified against
-  https://jicheng.tw/tcm/book/石山醫案/index.html (明嘉靖祁门陈氏刊本）;
-  the book's section name is withheld from the player — it leaks the answer.
+- Two cases playable end-to-end: ask (Step 5 + baseline) → case notes →
+  hints → Step 5 examiner → reveal with quoted source. Both verified against
+  https://jicheng.tw/tcm/book/石山醫案/index.html; player-facing cards, titles
+  and hints never name the illness or diagnosis.
 - Verified live: Step 5 patient answers multi-fact questions from the
   record, refuses to invent unrecorded details, tags disclosed facts for the
   case notes, and grades diagnoses by meaning (see table above). Offline
-  suite covers leak guards, hint costs, notes, and keyword scoring.
+  suite: `python3 test_game.py` → ALL PASS (83 checks).
 - Development workflow evidence: `STEPCODE_LOG.md`.
 
 ## Next
 
-1. Expand to 10 cases from the verified shortlist.
+1. Add more cases from the verified shortlist (in Step Code).
 2. Demo video (≤3 min, English narration/subtitles, showing two Step 5
    inputs) — link at the top of this README by 2027-01-06 23:00 Beijing.
 3. Keep the repo public through 2027-01-08 15:00 UTC.
