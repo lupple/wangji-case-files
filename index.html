@@ -2,51 +2,82 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Case Files of Wang Ji</title>
 <style>
-body{font-family:Georgia,serif;max-width:780px;margin:2rem auto;padding:0 1rem;background:#f7f2e7;color:#2b2118}
-h1{font-size:1.5rem;margin-bottom:.2rem}.note{font-size:.85rem;color:#776}
-.log{border:1px solid #c9b896;background:#fffdf6;padding:1rem;min-height:240px;margin:1rem 0}
-.log div{margin:.45rem 0}.p{color:#6b3a1f}.you{color:#1f4d6b}.sys{color:#8a6d1f;font-style:italic}
- input,textarea,select{width:100%;padding:.6rem;margin:.4rem 0;box-sizing:border-box;font:inherit}
-button{padding:.5rem 1rem;margin:.2rem .4rem .2rem 0;cursor:pointer;font:inherit}
-button.on{background:#6b3a1f;color:#fff}
-#notes{background:#fffdf6;border:1px solid #c9b896;padding:.6rem 1rem;font-size:.9rem}#notes li{margin:.2rem 0}
-#score{white-space:pre-wrap;background:#fffdf6;border:1px solid #c9b896;padding:1rem;display:none;margin-top:1rem}
+:root{--ink:#2b2118;--paper:#f4ecd8;--red:#8e3528;--gold:#a88645}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,"Songti SC",serif;color:var(--ink);
+ background:radial-gradient(circle at 20% 10%,#fff9e944,transparent 40%),repeating-linear-gradient(0deg,#00000005 0 1px,transparent 1px 4px),linear-gradient(120deg,#e9dcc0,#f7f0df 45%,#e6d8ba);min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;background:repeating-linear-gradient(90deg,transparent 0 34px,#a98b5512 35px,transparent 37px)}
+main{max-width:900px;margin:auto;padding:1.2rem}.mast{display:flex;justify-content:space-between;align-items:center;border-bottom:3px double var(--gold);padding-bottom:.7rem}
+h1{font-size:1.7rem;margin:0;letter-spacing:.05em}.subtitle{font-size:.8rem;color:#76684e;margin:.3rem 0 0}
+button,select,input,textarea{font:inherit}button{padding:.55rem 1rem;border:1px solid #8d7446;background:linear-gradient(#fbf5e5,#e8d9b6);color:var(--ink);cursor:pointer;border-radius:2px}button:hover:not(:disabled){border-color:var(--red);color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}button.on{background:var(--red);color:#fff8e8}input,textarea,select{width:100%;padding:.65rem;background:#fffaf0;border:1px solid #b8a47f;color:var(--ink)}
+.note{font-size:.85rem;color:#77664c}.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:1rem 0}.toolbar label{font-size:.85rem}.toolbar select{width:auto;min-width:180px}.spacer{flex:1}
+.case-banner{width:100%;height:190px;object-fit:cover;object-position:center 38%;border:1px solid #a58b5a;box-shadow:0 3px 12px #4a361b33;display:block}
+.case-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.8rem 0}h2{margin:0;font-size:1.3rem}
+.status{display:grid;grid-template-columns:1fr auto;gap:.35rem;align-items:center;margin:1rem 0;padding:.7rem;border:1px solid #b8a47f;background:#fff8e6aa}.vital-label{font-weight:bold}.vital-number{font-variant-numeric:tabular-nums}.vital-track{grid-column:1/-1;height:14px;background:#d8c8a8;border:1px solid #8d7446}.vital-fill{height:100%;width:100%;background:linear-gradient(90deg,#8e3528,#b8873e,#54734a);transition:width .4s}.vital-fill.low{background:#9b3026}.questions{margin-top:.35rem;font-size:.85rem;color:#77664c}
+.scene{display:grid;grid-template-columns:220px 1fr;gap:1rem;margin-top:1rem}.portrait{width:100%;aspect-ratio:3/4;object-fit:cover;border:5px double #a58b5a;background:#ddcfad}
+.log{border:1px solid #b8a47f;border-left:5px solid var(--red);background:linear-gradient(100deg,#fffaf0ee,#f7edd8ee);padding:.9rem;min-height:260px;max-height:340px;overflow:auto;box-shadow:inset 0 0 25px #a58b5a15}.log div{margin:.55rem 0;line-height:1.45}.p{color:#6b3a1f}.you{color:#1f4d6b}.sys{color:#8a6d1f;font-style:italic}
+#notes{background:#fffaf0aa;border:1px solid #b8a47f;padding:.6rem 1rem;font-size:.9rem;margin-top:1rem}#notes ul{padding-left:1.3rem;margin:.4rem 0}#notes li{margin:.25rem 0}.ask-row{display:flex;gap:.4rem;margin-top:1rem}.ask-row input{flex:1}.actions{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.dx{margin-top:1rem}.primary{background:var(--red);color:#fff8e8;border-color:#63251d}
+#score{background:#fffaf0;border:1px solid #b8a47f;padding:1rem;margin-top:1rem;white-space:pre-wrap;display:none}.ending-cg{width:100%;max-height:400px;object-fit:cover;border:4px double #a58b5a;margin-bottom:1rem}.ending-title{font-size:1.4rem;color:var(--red)}
+.overlay{position:fixed;inset:0;z-index:10;background:#20190feb;display:flex;align-items:center;justify-content:center;padding:1rem}.opening-card{position:relative;max-width:850px;width:100%}.opening-card img{width:100%;max-height:75vh;object-fit:cover;border:4px double var(--gold)}.opening-copy{position:absolute;left:0;right:0;bottom:0;padding:2rem 1.5rem;background:linear-gradient(transparent,#20190fee);color:#fff8e8;text-align:center}.opening-copy p{margin:.2rem 0 1rem}.hidden{display:none!important}
+@media(max-width:650px){.scene{grid-template-columns:1fr}.portrait{max-width:180px;margin:auto}.case-banner{height:140px}.mast{align-items:flex-start}.log{min-height:200px}.ask-row{flex-direction:column}}
 </style></head><body>
-<h1>Case Files of Wang Ji</h1>
-<p class="note" id="note">Loading…</p>
-<label for="caseSelect">Case</label>
-<select id="caseSelect"></select>
-<h2 id="title"></h2>
-<div>
-  Patient engine:
-  <button id="mStep5" class="on">Step 5 patient</button>
-  <button id="mBase">Baseline (no Step 5)</button>
-  <span class="note">Same case, same questions — compare what each patient can do.</span>
-</div>
-<div class="log" id="log"></div>
-<div id="notes"><b>Case notes</b> <span class="note" id="noteCount"></span><ul id="noteList"></ul></div>
-<input id="q" placeholder="Ask the patient… e.g. How did this start? What is your pulse like?">
-<button id="ask">Ask</button>
-<button id="hint">Hint</button><span class="note" id="hintInfo"></span>
-<h3>Your diagnosis</h3>
-<textarea id="dx" rows="4" placeholder="What is the pattern? What must NOT be done? How should it be treated? (English or 中文 both scored)"></textarea>
-<button id="submit">Submit diagnosis</button>
-<div id="score"></div>
+<main>
+ <header class="mast"><div><h1>Case Files of Wang Ji</h1><p class="subtitle">Cases from 《石山醫案》 · 1531</p></div><button id="mute" aria-pressed="false">♪ Sound on</button></header>
+ <p class="note" id="note">Loading…</p>
+ <div class="toolbar"><label for="caseSelect">Case</label><select id="caseSelect"></select><span class="spacer"></span>
+  <button id="mStep5" class="on">Step 5 patient</button><button id="mBase">Baseline</button></div>
+ <img id="caseBanner" class="case-banner" src="/assets/title.jpg" alt="Case illustration">
+ <div class="case-heading"><h2 id="title"></h2><span class="note">Same case, same questions — compare patient engines.</span></div>
+ <div class="status" aria-live="polite"><span class="vital-label">Patient vitality</span><span class="vital-number" id="vitalityNumber">100 / 100</span>
+  <div class="vital-track" role="progressbar" aria-label="Patient vitality" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="vitalBar"><div class="vital-fill" id="vitalFill"></div></div>
+  <span class="questions" id="questionInfo">0 / 8 questions asked · at 0 vitality or 8 questions you must submit</span></div>
+ <div class="scene"><img id="portrait" class="portrait" src="/assets/case01-normal.jpg" alt="Patient portrait">
+  <div class="log" id="log" aria-live="polite"></div></div>
+ <div id="notes"><b>Case notes</b> <span class="note" id="noteCount"></span><ul id="noteList"></ul></div>
+ <div class="ask-row"><input id="q" placeholder="Ask the patient… e.g. How did this start? What is your pulse like?"><button id="ask" class="primary">Ask</button></div>
+ <div class="actions"><button id="hint">Hint (−5 vitality)</button><span class="note" id="hintInfo"></span></div>
+ <div class="dx"><h3>Your diagnosis</h3><textarea id="dx" rows="4" placeholder="What is the pattern? What must NOT be done? How should it be treated? (English or 中文 both scored)"></textarea>
+  <button id="submit" class="primary">Submit diagnosis</button></div>
+ <div id="score"></div>
+</main>
+<div class="overlay" id="opening"><div class="opening-card"><img src="/assets/opening.jpg" alt="Wang Ji consulting a patient">
+ <div class="opening-copy"><h2>Case Files of Wang Ji</h2><p>Interrogate the patient. Watch his strength. Make your diagnosis.</p><button id="start" class="primary">Start consultation</button></div></div></div>
 <script>
-let mode='step5',hintsUsed=0,hintCosts=[],history=[],currentCase='case01',loadGeneration=0,factsTotal=0;const seen=new Set();
-function noteCount(){$('noteCount').textContent=`${seen.size} of ${factsTotal} recorded facts uncovered`;}
-function addNotes(ns){(ns||[]).forEach(n=>{if(seen.has(n.id))return;seen.add(n.id);const li=document.createElement('li');li.textContent=n.fact+' — '+n.en;$('noteList').appendChild(li);});noteCount();}
+'use strict';
+const STARTING_VITALITY = 100;
+const MAX_QUESTIONS = 8;
+const QUESTION_VITALITY_COST = 4;
+const NO_NOTE_VITALITY_COST = 6;
+const HINT_VITALITY_COST = 5;
+let mode='step5',hintsUsed=0,hintCosts=[],history=[],currentCase='case01',loadGeneration=0,factsTotal=0;
+let vitality=STARTING_VITALITY,questionsAsked=0,busy=false,submitted=false;
+const seen=new Set();
 const $=id=>document.getElementById(id),log=$('log');
+function noteCount(){$('noteCount').textContent=`${seen.size} of ${factsTotal} recorded facts uncovered;`;}
+function addNotes(ns){(ns||[]).forEach(n=>{if(seen.has(n.id))return;seen.add(n.id);const li=document.createElement('li');li.textContent=n.fact+' — '+n.en;$('noteList').appendChild(li);});noteCount();}
 function say(who,text,cls){const d=document.createElement('div');d.className=cls;d.textContent=who+': '+text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
-function setMode(m){mode=m;$('mStep5').classList.toggle('on',m==='step5');$('mBase').classList.toggle('on',m==='baseline');
+function updateVitality(cost){vitality=Math.max(0,vitality-cost);$('vitalityNumber').textContent=vitality+' / '+STARTING_VITALITY;
+ $('vitalFill').style.width=vitality+'%';$('vitalFill').classList.toggle('low',vitality<55);
+ $('vitalBar').setAttribute('aria-valuenow',vitality);$('portrait').src=vitality<55?`/assets/${currentCase}-worse.jpg`:`/assets/${currentCase}-normal.jpg`;
+ $('questionInfo').textContent=`${questionsAsked} / ${MAX_QUESTIONS} questions asked · at 0 vitality or ${MAX_QUESTIONS} questions you must submit`;
+ updateControls();}
+function updateControls(){const exhausted=submitted||busy||vitality===0||questionsAsked>=MAX_QUESTIONS;
+ $('ask').disabled=exhausted;$('q').disabled=exhausted;$('hint').disabled=exhausted||hintsUsed>=hintCosts.length;
+ $('mStep5').disabled=submitted;$('mBase').disabled=submitted;$('caseSelect').disabled=submitted;
+ if(!submitted&&!busy&&(vitality===0||questionsAsked>=MAX_QUESTIONS))say('System','The patient can bear no more. You must submit your diagnosis now.','sys');}
+function setBusy(value){busy=value;updateControls();}
+function setMode(m){if(submitted)return;mode=m;$('mStep5').classList.toggle('on',m==='step5');$('mBase').classList.toggle('on',m==='baseline');
  say('System',m==='step5'?'Step 5 now plays the patient and grades your diagnosis, bound to the case record.':'Baseline: keyword-matched patient and keyword scoring, no Step 5.','sys');}
 $('mStep5').onclick=()=>setMode('step5');$('mBase').onclick=()=>setMode('baseline');
-function hintLabel(){const n=hintsUsed+1;$('hintInfo').textContent=n<=hintCosts.length?`next hint costs ${hintCosts[n-1]} pts`:'no hints left';}
+function hintLabel(){const n=hintsUsed+1;$('hintInfo').textContent=n<=hintCosts.length?`next hint costs ${hintCosts[n-1]} pts and ${HINT_VITALITY_COST} vitality`:'no hints left';updateControls();}
 function resetCase(c){history=[];hintsUsed=0;hintCosts=c.hint_costs;factsTotal=c.facts_total;seen.clear();$('noteList').textContent='';noteCount();log.textContent='';
+ vitality=STARTING_VITALITY;questionsAsked=0;submitted=false;setBusy(false);
  $('q').value='';$('dx').value='';$('score').style.display='none';$('score').textContent='';
- $('title').textContent=c.title;$('note').textContent=c.note;document.title=c.title;hintLabel();
- say('Patient',c.opening,'p');}
+ $('title').textContent=c.title;$('note').textContent=c.note;document.title=c.title;
+ $('caseBanner').src=`/assets/${c.case_id}-title.jpg`;$('portrait').src=`/assets/${c.case_id}-normal.jpg`;
+ $('vitalFill').style.width='100%';$('vitalFill').classList.remove('low');$('vitalBar').setAttribute('aria-valuenow','100');
+ $('vitalityNumber').textContent='100 / 100';$('questionInfo').textContent=`0 / ${MAX_QUESTIONS} questions asked · at 0 vitality or ${MAX_QUESTIONS} questions you must submit`;
+ hintLabel();say('Patient',c.opening,'p');}
 async function loadCase(caseId){const generation=++loadGeneration;currentCase=caseId;
  const r=await fetch('/api/case?case='+encodeURIComponent(caseId));const c=await r.json();
  if(generation!==loadGeneration)return;
@@ -54,33 +85,71 @@ async function loadCase(caseId){const generation=++loadGeneration;currentCase=ca
  resetCase(c);}
 async function loadCases(){const r=await fetch('/api/cases');const j=await r.json();
  $('caseSelect').textContent='';
- for(const c of j.cases){const o=document.createElement('option');o.value=c.id;o.textContent=c.title;
-  $('caseSelect').appendChild(o);}
+ for(const c of j.cases){const o=document.createElement('option');o.value=c.id;o.textContent=c.title;$('caseSelect').appendChild(o);}
  $('caseSelect').value=currentCase;$('caseSelect').onchange=()=>loadCase($('caseSelect').value);
  await loadCase(currentCase);}
-async function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';say('You',q,'you');
+async function ask(){const q=$('q').value.trim();if(!q||busy||submitted||vitality===0||questionsAsked>=MAX_QUESTIONS)return;
+ $('q').value='';say('You',q,'you');setBusy(true);
  const generation=loadGeneration,caseId=currentCase;
- const j=await post('/api/ask',{case:caseId,question:q,mode,history});
- if(generation!==loadGeneration||caseId!==currentCase)return;
- if(j.error){say('System','⚠ '+j.error,'sys');return;}
- say('Patient',j.reply,'p');addNotes(j.notes);history.push({role:'user',content:q},{role:'assistant',content:j.reply});}
+ try{const j=await post('/api/ask',{case:caseId,question:q,mode,history});
+  if(generation!==loadGeneration||caseId!==currentCase)return;
+  if(j.error){say('System','⚠ '+j.error,'sys');$('q').value=q;return;}
+  questionsAsked++;updateVitality(QUESTION_VITALITY_COST);
+  const freshNotes=(j.notes||[]).some(n=>!seen.has(n.id));
+  say('Patient',j.reply,'p');addNotes(j.notes);
+  history.push({role:'user',content:q},{role:'assistant',content:j.reply});
+  if(!freshNotes){updateVitality(NO_NOTE_VITALITY_COST);say('System','No new case notes — the delay costs 6 extra vitality.','sys');}
+  if(vitality<55)playWorse();
+ }catch(e){say('System','Could not reach the patient. Please try again.','sys');$('q').value=q;}
+ finally{setBusy(false);}}
 $('ask').onclick=ask;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
-$('hint').onclick=async()=>{const generation=loadGeneration,caseId=currentCase;
- const j=await post('/api/hint',{case:caseId,level:hintsUsed+1});
- if(generation!==loadGeneration||caseId!==currentCase)return;
- if(j.error){say('System',j.error,'sys');return;}
- hintsUsed=j.level;say('Hint '+j.level+' (−'+j.cost+' pts)',j.hint,'sys');hintLabel();};
-$('submit').onclick=async()=>{const generation=loadGeneration,caseId=currentCase;
- const j=await post('/api/submit',{case:caseId,diagnosis:$('dx').value,hints_used:hintsUsed,mode});
- if(generation!==loadGeneration||caseId!==currentCase)return;
- const s=$('score');s.style.display='block';
- if(j.error){s.textContent=j.error;return;}
- s.textContent='Score: '+j.score+'/100  (raw '+j.raw_score+', hints −'+j.hint_deduction+')  · graded by '+j.judge+'\n'+
-  j.breakdown.map(b=>(b.hit?'✓ +':'✗ 0/')+b.points+' — '+b.criterion+(b.why?'\n     '+b.why:'')).join('\n')+
-  (j.feedback?'\n\nExaminer: '+j.feedback:'')+
-  '\n\nWang Ji: '+j.wang_ji.diagnosis+'\n'+j.wang_ji.diagnosis_en+
-  '\nTreatment: '+j.wang_ji.treatment+'\n'+j.wang_ji.treatment_en+
-  '\nOutcome: '+j.wang_ji.outcome+' — '+j.wang_ji.outcome_en+
-  '\n\nSource: 《'+j.source.book+'》 '+j.source.author+'\n'+j.source.url+'\n“'+j.source.original_text+'”';};
+$('hint').onclick=async()=>{if(busy||submitted||vitality===0||questionsAsked>=MAX_QUESTIONS)return;setBusy(true);
+ const generation=loadGeneration,caseId=currentCase;
+ try{const j=await post('/api/hint',{case:caseId,level:hintsUsed+1});
+  if(generation!==loadGeneration||caseId!==currentCase)return;
+  if(j.error){say('System',j.error,'sys');return;}
+  hintsUsed=j.level;updateVitality(HINT_VITALITY_COST);say('Hint '+j.level+' (−'+j.cost+' pts)',j.hint,'sys');hintLabel();
+ }catch(e){say('System','Could not retrieve hint. Please try again.','sys');}finally{setBusy(false);}};
+function endingCopy(ending){return ending==='good'?'Good ending — the patient recovers':ending==='bad'?'Bad ending — the patient declines':'Partial ending — some reasoning was correct';}
+$('submit').onclick=async()=>{if(busy||submitted)return;const generation=loadGeneration,caseId=currentCase;setBusy(true);
+ $('portrait').src='/assets/wangji-pulse.jpg';say('System','Wang Ji takes the patient’s pulse…','sys');
+ try{const j=await post('/api/submit',{case:caseId,diagnosis:$('dx').value,hints_used:hintsUsed,mode});
+  if(generation!==loadGeneration||caseId!==currentCase)return;
+  const s=$('score');s.style.display='block';
+  if(j.error){s.textContent=j.error;return;}
+  submitted=true;updateControls();
+  if(j.ending==='good'){vitality=STARTING_VITALITY;playSuccess();}
+  else if(j.ending==='bad'){vitality=5;playWorse();}
+  $('vitalityNumber').textContent=vitality+' / '+STARTING_VITALITY;$('vitalFill').style.width=vitality+'%';
+  $('vitalFill').classList.toggle('low',vitality<55);$('vitalBar').setAttribute('aria-valuenow',vitality);
+  const image=j.ending==='partial'?'/assets/wangji-pulse.jpg':`/assets/ending-${j.ending}.jpg`;
+  s.innerHTML='';
+  const cg=document.createElement('img');cg.className='ending-cg';cg.src=image;cg.alt=endingCopy(j.ending);
+  const text=document.createElement('div');text.textContent='Score: '+j.score+'/100  (raw '+j.raw_score+', hints −'+j.hint_deduction+')  · graded by '+j.judge+'\n'+
+   j.breakdown.map(b=>(b.hit?'✓ +':'✗ 0/')+b.points+' — '+b.criterion+(b.why?'\n     '+b.why:'')).join('\n')+
+   (j.feedback?'\n\nExaminer: '+j.feedback:'')+
+   '\n\nWang Ji: '+j.wang_ji.diagnosis+'\n'+j.wang_ji.diagnosis_en+
+   '\nTreatment: '+j.wang_ji.treatment+'\n'+j.wang_ji.treatment_en+
+   '\nOutcome: '+j.wang_ji.outcome+' — '+j.wang_ji.outcome_en+
+   (j.trap?'\n\nPurgative trap: recommending purging contradicts this case.':'')+
+   '\n\nSource: 《'+j.source.book+'》 '+j.source.author+'\n'+j.source.url+'\n“'+j.source.original_text+'”';
+  s.appendChild(cg);const heading=document.createElement('div');heading.className='ending-title';heading.textContent=endingCopy(j.ending);s.appendChild(heading);s.appendChild(text);s.scrollIntoView({behavior:'smooth'});
+ }catch(e){s.style.display='block';s.textContent='Could not submit. Please try again.';say('System','Submission failed; the consultation is still open.','sys');}
+ finally{setBusy(false);}};
+let audioCtx=null,ambientTimer=null,muted=false,pluckIndex=0;
+function initAudio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC();}
+ if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();}
+function tone(freq,delay,duration,volume){if(!audioCtx||muted)return;
+ const t=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type='triangle';osc.frequency.setValueAtTime(freq,t);gain.gain.setValueAtTime(0,t);
+ gain.gain.linearRampToValueAtTime(volume,t+.015);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+duration+.02);}
+function ambientPluck(){const notes=[110,146.83,164.81,130.81,110,196];tone(notes[pluckIndex++%notes.length],0,2.8,.035);}
+function playSuccess(){initAudio();tone(523.25,0,.7,.08);tone(659.25,.15,.8,.07);tone(783.99,.3,1.2,.06);}
+function playWorse(){initAudio();tone(82.41,0,1.6,.09);tone(61.74,.25,2,.08);}
+$('mute').onclick=()=>{initAudio();muted=!muted;$('mute').textContent=muted?'♪ Sound off':'♪ Sound on';$('mute').setAttribute('aria-pressed',String(muted));
+ if(!muted){ambientPluck();ambientTimer=setInterval(ambientPluck,3200);}else{clearInterval(ambientTimer);ambientTimer=null;}};
+$('start').onclick=()=>{initAudio();if(!muted){ambientPluck();ambientTimer=setInterval(ambientPluck,3200);}$('opening').classList.add('hidden');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(ambientTimer);ambientTimer=null;}else if(!muted&&audioCtx&&!$('opening').classList.contains('hidden')){ambientTimer=setInterval(ambientPluck,3200);}});
 loadCases();
 </script></body></html>

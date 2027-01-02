@@ -41,6 +41,14 @@ All times Beijing (UTC+8). No API keys or tokens recorded here.
   written in Step Code) with the Step 5 examiner grading and fact-tagged case
   notes already on GitHub main. Offline suite 83 checks ALL PASS; live run
   in `live_test.py`. This merge was not made in Step Code.
++- Step Code CLI v3 follow-up (API route `step-5`; existing `server.py` and
++  `index.html` already implemented) extended `test_game.py` with offline
++  checks for all eleven served JPEGs, encoded and literal traversal attempts,
++  good/partial/bad and purgative-trap endings, prohibitions that are not
++  traps, `/api/submit` ending fields, and the client vitality/question-limit
++  constants. Updated README gameplay rules, art provenance and audio notes,
++  and appended this log entry. `python3 test_game.py` → ALL PASS (146 checks).
++  No keys, tokens, account identifiers or new live API calls were used.
 
 ## Open item
 

@@ -2,7 +2,7 @@
 
 **Interrogate a real patient from a 1531 case record. Step 5 plays the patient and grades your diagnosis against the physician's own reasoning.**
 
-[Watch the walkthrough](https://youtu.be/VIDEO_ID)
+[Watch the walkthrough](https://youtu.be/AbbntkCclQU)
 
 Category: Games & Interactive Experiences · Team Qibo (solo) · StepUp Hackathon 2026
 
@@ -59,10 +59,42 @@ Patient replies took 1.2 to 3.9 s; grading 2.3 to 3.3 s. Reproduce with
 3. Ask the patient questions. He answers only from the case record
    (Truth Ledger): facts not in the record get "that wasn't noted", and he
    will not name his illness — leading/diagnosis questions are deflected.
-4. Take tiered hints if stuck (costs 0 / 5 / 10 / 15 points, capped at 25).
+4. Watch his vitality: each case starts at **100**, and you may ask at most
+   **8 questions**. Every question costs 4 vitality. An answer that uncovers
+   no new case notes costs 6 extra vitality for the delay. Each hint costs
+   5 vitality, on top of its 0 / 5 / 10 / 15 point cost (capped at 25 points).
+   At 0 vitality or 8 questions, you must submit your diagnosis.
 5. Submit your diagnosis (English or 中文). Step 5 grades it server-side
    against Wang Ji's reasoning (keyword scoring in Baseline, or if Step 5 is
    unreachable); the reveal quotes the original text with its source.
+   - **Good ending:** score ≥ 70. Vitality is restored and
+     `ending-good.jpg` is shown.
+   - **Bad ending:** score < 40, or the diagnosis recommends a purgative
+     (`purge`, `purgative`, `laxative`, `泻下`, `攻下`). Vitality falls to
+     near zero and `ending-bad.jpg` is shown. Saying *not* to purge is not
+     a trap.
+   - **Partial ending:** any other score (40–69), with the pulse-scene image.
+
+## Art and audio
+
+The opening illustration appears behind the **Start consultation** button.
+Ancient-paper and Ming medical-book textures are rendered with CSS gradients;
+the dialogue log uses a dialogue-box treatment and each case has its own
+title illustration. The patient portrait changes from `normal` to `worse`
+when vitality drops below 55. Submission shows `wangji-pulse.jpg` before the
+resulting ending illustration.
+
+Audio is synthesized locally with WebAudio: low guqin-like ambient plucks,
+a success chime, and a worsening low tone. It starts only after a user click;
+use the **Sound on/off** button to mute it. No external audio files are used.
+
+All eleven JPEGs in `assets/` were AI-generated for this project in a cute
+Q-version 2D cartoon style (Ming clothing, ancient-paper tones) and contain
+no text or watermark. Case 01's patient is drawn as the young man of about
+twenty (弱冠) the record describes, in normal and worsening states; the bad
+ending shows him grey-faced as his family panics and the medicine bowl falls. `server.py` serves only named
+JPEGs from that directory and rejects path traversal, nested paths, other file
+types, and missing files.
 
 ## Step 5 configuration
 
@@ -85,7 +117,10 @@ Patient replies took 1.2 to 3.9 s; grading 2.3 to 3.3 s. Reproduce with
 - `POST /api/ask`, `/api/hint`, `/api/submit` take `"case"` in the body (or
   `?case=`), default `case01`; unknown cases return 400. `/api/ask` returns
   `notes` (disclosed facts); `/api/submit` takes `"mode": "step5"` for the
-  Step 5 examiner.
+  Step 5 examiner. `/api/submit` also returns `ending` (`good`, `bad`, or
+  `partial`) and a `trap` boolean.
+- `GET /assets/<name>.jpg` serves the project artwork with path-traversal
+  protection; other files under the project root are not served.
 
 ## Status (2027-01-02)
 
@@ -96,7 +131,9 @@ Patient replies took 1.2 to 3.9 s; grading 2.3 to 3.3 s. Reproduce with
 - Verified live: Step 5 patient answers multi-fact questions from the
   record, refuses to invent unrecorded details, tags disclosed facts for the
   case notes, and grades diagnoses by meaning (see table above). Offline
-  suite: `python3 test_game.py` → ALL PASS (83 checks).
+  suite: `python3 test_game.py` → ALL PASS (146 checks), including asset
+  serving, traversal rejection, ending/trap logic, and vitality/question-limit
+  constants.
 - Development workflow evidence: `STEPCODE_LOG.md`.
 
 ## Next

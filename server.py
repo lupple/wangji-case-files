@@ -14,7 +14,7 @@ Scoring card and source text stay server-side until /api/submit.
 import json, os, re, subprocess, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).parent
 CASES = {p.stem: json.loads(p.read_text(encoding="utf-8"))
@@ -22,6 +22,11 @@ CASES = {p.stem: json.loads(p.read_text(encoding="utf-8"))
 DEFAULT_CASE = "case01"
 HINT_COSTS = [0, 5, 10, 15]          # tiered; cap below
 HINT_CAP = 25
+STARTING_VITALITY = 100
+MAX_QUESTIONS = 8
+QUESTION_VITALITY_COST = 4
+NO_NOTE_VITALITY_COST = 6
+HINT_VITALITY_COST = 5
 COMMON_LEAK_PATTERNS = [r"diagnos", r"what (is|was) (my|the) (illness|disease|condition)",
                         r"辨證|辨证|病名|什麼病|什么病|診斷|诊断"]
 LEAK_PATTERNS = {
@@ -199,6 +204,31 @@ def keyword_score(diagnosis, case_id=DEFAULT_CASE):
                       "earned": r["points"] if hit else 0, "hit": hit})
     return total, lines
 
+def purgative_trap(diagnosis):
+    """Detect a recommendation to purge, without treating prohibitions as traps."""
+    clauses = re.split(r"[.;!?\n，。；！？]", diagnosis)
+    drug = re.compile(r"purge|purgative|laxative|泻下|攻下", re.I)
+    recommends = re.compile(
+        r"\b(give|use|administer|prescribe|recommend|try|take|need|should)\b|"
+        r"应用|應用|用|服|服用|採用|采用|給与|给予|需要|应|應", re.I)
+    rejects = re.compile(
+        r"\b(no|not|never|avoid|without|forbid|forbidden|stop|don't|do not)\b|"
+        r"不可|不宜|禁用|切勿|不要|不用|无须|無須|不能|避免|切忌|停", re.I)
+    for clause in clauses:
+        for match in drug.finditer(clause):
+            before = clause[:match.start()]
+            after = clause[match.end():]
+            if rejects.search(before) or re.match(r"\s*(is|are|would be)\s+(not|forbidden)", after):
+                continue
+            if recommends.search(before) or re.match(r"\s*(is|are)\s+(recommended|needed|indicated)", after):
+                return True
+    return False
+
+def ending_for(score, trap=False):
+    if trap or score < 40:
+        return "bad"
+    return "good" if score >= 70 else "partial"
+
 def submit(diagnosis, hints_used=0, case_id=DEFAULT_CASE, mode="baseline"):
     case = get_case(case_id)
     judge, feedback = "keyword (baseline)", ""
@@ -214,7 +244,10 @@ def submit(diagnosis, hints_used=0, case_id=DEFAULT_CASE, mode="baseline"):
         total, lines = keyword_score(diagnosis, case_id)
     ded = hint_deduction(int(hints_used or 0))
     sc, src = case["scoring_card"], case["source"]
+    score = max(0, total - ded)
+    trap = purgative_trap(diagnosis)
     return {"score": max(0, total - ded), "raw_score": total, "hint_deduction": ded,
+            "ending": ending_for(score, trap), "trap": trap,
             "breakdown": lines, "judge": judge, "feedback": feedback,
             "wang_ji": {"diagnosis": sc["diagnosis"], "diagnosis_en": sc["diagnosis_en"],
                         "treatment": sc["treatment"], "treatment_en": sc["treatment_en"],
@@ -247,6 +280,20 @@ class Handler(BaseHTTPRequestHandler):
                                   for c in CASES.values()]})
         elif target.path == "/api/health":
             self._json({"ok": True, "step5_configured": bool(step5_token())})
+        elif target.path.startswith("/assets/"):
+            # Only named JPEGs are public; resolve and confine before serving.
+            name = unquote(target.path[len("/assets/"):])
+            if name != Path(name).name or not name.endswith(".jpg"):
+                return self._json({"error": "not found"}, 404)
+            path = (ROOT / "assets" / name).resolve()
+            if path.parent != (ROOT / "assets").resolve() or not path.is_file():
+                return self._json({"error": "not found"}, 404)
+            b = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(b)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers(); self.wfile.write(b)
         else:
             self._json({"error": "not found"}, 404)
     def do_POST(self):

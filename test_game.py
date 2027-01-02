@@ -101,6 +101,44 @@ check("case02 wrong diagnosis low",
       server.submit("Common cold, prescribe a laxative.", case_id="case02")["score"] <= 5)
 check("case01 default still case01", server.public_case()["case_id"] == "case01")
 
+# V3 vitality rules and ending contract (offline, no Step 5 calls).
+check("vitality starts at 100", server.STARTING_VITALITY == 100)
+check("question limit is 8", server.MAX_QUESTIONS == 8)
+check("question vitality cost is 4", server.QUESTION_VITALITY_COST == 4)
+check("no-new-notes vitality cost is 6", server.NO_NOTE_VITALITY_COST == 6)
+check("hint vitality cost is 5", server.HINT_VITALITY_COST == 5)
+check("good ending at score 70", server.ending_for(70) == "good")
+check("good ending at score 100", server.ending_for(100) == "good")
+check("partial ending between 40 and 69", [server.ending_for(s) for s in (40, 55, 69)] == ["partial"] * 3)
+check("bad ending below score 40", all(server.ending_for(s) == "bad" for s in (0, 20, 39)))
+check("trap overrides a good score", server.ending_for(100, trap=True) == "bad")
+check("good submission returns good ending", good["ending"] == "good" and good["trap"] is False)
+check("low submission returns bad ending", bad["ending"] == "bad" and bad["trap"] is True)
+
+partial = server.submit("疫 epidemic disorder with internal injury and kidney water depletion.", hints_used=0)
+check("partial score lands in partial band", 40 <= partial["score"] < 70)
+check("partial submission returns partial ending", partial["ending"] == "partial" and partial["trap"] is False)
+trap = server.submit("疫 內傷重 兩感 腎水虧 合補降二法。Give a purgative.", hints_used=0)
+check("trap is flagged even with correct reasoning", trap["trap"] is True)
+check("trap forces bad ending despite high score", trap["score"] >= 70 and trap["ending"] == "bad")
+for wording in ("We need to purge him.", "Prescribe a laxative.", "Use a purgative.", "应用泻下药。", "採用攻下之法。"):
+    check(f"purgative recommendation detected: {wording}", server.purgative_trap(wording))
+for wording in ("Do not purge.", "Never use laxatives.", "Purging is forbidden.",
+                "不可下。", "禁用泻下。", "切忌攻下。"):
+    check(f"purgative prohibition is not a trap: {wording}", not server.purgative_trap(wording))
+check("non-purgative recommendation is not a trap", not server.purgative_trap("Give a tonic instead."))
+
+# Client-side constants and gameplay hooks must remain present in index.html.
+index = (server.ROOT / "index.html").read_text(encoding="utf-8")
+for name, value in (("STARTING_VITALITY", 100), ("MAX_QUESTIONS", 8),
+                    ("QUESTION_VITALITY_COST", 4), ("NO_NOTE_VITALITY_COST", 6),
+                    ("HINT_VITALITY_COST", 5)):
+    check(f"index declares {name} = {value}", f"const {name} = {value};" in index)
+for hook in ("vitality<55", "questionsAsked>=MAX_QUESTIONS", "vitality===0",
+             "/assets/wangji-pulse.jpg", "/assets/ending-${j.ending}.jpg",
+             "ending-${j.ending}.jpg"):
+    check(f"index gameplay hook: {hook}", hook in index)
+
 # HTTP API contract: all routes select the case, and raw case files stay private.
 httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -112,30 +150,62 @@ def request(path, body=None):
     req = urllib.request.Request(base + path, data=data, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
-            return r.status, json.load(r)
+            return r.status, r.headers, r.read()
     except urllib.error.HTTPError as e:
-        return e.code, json.load(e)
+        return e.code, e.headers, e.read()
+
+def json_request(path, body=None):
+    status, _, payload = request(path, body)
+    return status, json.loads(payload)
 
 try:
-    status, listing = request("/api/cases")
+    status, listing = json_request("/api/cases")
     check("/api/cases lists id+title", status == 200 and listing == {
         "cases": [{"id": c["case_id"], "title": c["title_player_facing"]} for c in server.CASES.values()]})
-    check("/api/case defaults to case01", request("/api/case")[1]["case_id"] == "case01")
-    check("/api/case selects case02", request("/api/case?case=case02")[1]["case_id"] == "case02")
-    status, body = request("/api/ask", {"case": "case02", "mode": "baseline", "question": "How do you sleep?"})
+    check("/api/case defaults to case01", json_request("/api/case")[1]["case_id"] == "case01")
+    check("/api/case selects case02", json_request("/api/case?case=case02")[1]["case_id"] == "case02")
+    status, body = json_request("/api/ask", {"case": "case02", "mode": "baseline", "question": "How do you sleep?"})
     check("/api/ask accepts case", status == 200 and "dream" in body["reply"])
-    status, body = request("/api/ask?case=case02", {"mode": "baseline", "question": "What is your pulse like?"})
+    status, body = json_request("/api/ask?case=case02", {"mode": "baseline", "question": "What is your pulse like?"})
     check("/api/ask accepts case query", status == 200 and "floating" in body["reply"])
-    check("/api/hint accepts case", request("/api/hint", {"case": "case02", "level": 1})[1]["hint"] == case02["hints"][0])
-    check("/api/submit rejects empty diagnosis", request("/api/submit", {"case": "case02", "diagnosis": "", "hints_used": 0})[0] == 400)
-    status, body = request("/api/submit", {"case": "case02", "diagnosis": "Common cold.", "hints_used": 0, "mode": "baseline"})
+    check("/api/hint accepts case", json_request("/api/hint", {"case": "case02", "level": 1})[1]["hint"] == case02["hints"][0])
+    check("/api/submit rejects empty diagnosis", json_request("/api/submit", {"case": "case02", "diagnosis": "", "hints_used": 0})[0] == 400)
+    status, body = json_request("/api/submit", {"case": "case02", "diagnosis": "Common cold.", "hints_used": 0, "mode": "baseline"})
     check("/api/submit accepts case", status == 200 and body["score"] == 0 and "汪大尹" in body["source"]["original_text"])
-    status, body = request("/api/ask", {"case": "case02", "mode": "baseline", "question": "How do you sleep?"})
+    status, body = json_request("/api/ask", {"case": "case02", "mode": "baseline", "question": "How do you sleep?"})
     check("/api/ask returns case notes", status == 200 and len(body["notes"]) == 1)
     check("/api/ask defaults to case01",
-          "twenty" in request("/api/ask", {"mode": "baseline", "question": "How old are you?"})[1]["reply"])
-    check("unknown case GET rejected", request("/api/case?case=case99")[0] == 400)
-    check("unknown case POST rejected", request("/api/ask", {"case": "case99", "mode": "baseline", "question": "Age?"})[0] == 400)
+          "twenty" in json_request("/api/ask", {"mode": "baseline", "question": "How old are you?"})[1]["reply"])
+    check("unknown case GET rejected", json_request("/api/case?case=case99")[0] == 400)
+    check("unknown case POST rejected", json_request("/api/ask", {"case": "case99", "mode": "baseline", "question": "Age?"})[0] == 400)
+
+    status, body = json_request("/api/submit", {"diagnosis": "疫 epidemic disorder with internal injury and kidney water depletion.", "mode": "baseline"})
+    check("/api/submit returns partial ending", status == 200 and body["ending"] == "partial" and body["trap"] is False)
+    status, body = json_request("/api/submit", {"diagnosis": "疫 內傷重 兩感 腎水虧 合補降二法。Give a purgative.", "mode": "baseline"})
+    check("/api/submit returns trap and bad ending", status == 200 and body["trap"] is True and body["ending"] == "bad")
+
+    # Only the eleven named JPEGs are public, with traversal variants blocked.
+    assets = {"opening.jpg", "title.jpg", "case01-title.jpg", "case02-title.jpg",
+              "case01-normal.jpg", "case01-worse.jpg", "case02-normal.jpg",
+              "case02-worse.jpg", "wangji-pulse.jpg", "ending-good.jpg", "ending-bad.jpg"}
+    check("asset directory has the expected JPEGs",
+          {p.name for p in (server.ROOT / "assets").glob("*.jpg")} == assets)
+    for name in sorted(assets):
+        status, headers, payload = request("/assets/" + name)
+        check(f"/assets/{name} served as JPEG",
+              status == 200 and headers.get_content_type() == "image/jpeg"
+              and payload == (server.ROOT / "assets" / name).read_bytes()
+              and headers.get("X-Content-Type-Options") == "nosniff")
+    blocked = [
+        "/assets/../server.py", "/assets/%2e%2e/server.py", "/assets/%2e%2e%2fserver.py",
+        "/assets/..%2fserver.py", "/assets/%2e%2e%5cserver.py", "/assets/nested/file.jpg",
+        "/assets/case01-normal.jpg/..%2f..%2fserver.py", "/assets/missing.jpg",
+        "/assets/server.py", "/assets/case01.json",
+    ]
+    for path in blocked:
+        status, _, payload = request(path)
+        check(f"asset traversal/unsafe path blocked: {path}",
+              status == 404 and json.loads(payload).get("error") == "not found")
     for path in ("/case01.json", "/case02.json"):
         check(f"{path} not served", request(path)[0] == 404)
 finally:
