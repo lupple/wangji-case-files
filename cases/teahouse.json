@@ -1,0 +1,108 @@
+{
+  "id": "teahouse",
+  "title": "The Missing Ledger Page",
+  "setting": "Wangji Tea House, Old Town. Tuesday night, closing time.",
+  "briefing": "At 9:30 PM the lights in Wangji Tea House went out for about ten minutes. When they came back, owner Madam Wang found the storeroom door open and one page torn out of her account ledger. The torn page was later found crumpled behind a crate of oolong in the storeroom. Nobody left the building. Three people were inside with her. Find out who took the page, and prove it.",
+  "public_clues": [
+    { "id": "C1", "text": "The fuse box in the back corridor was switched off by hand, not blown. It is kept locked; keys are held by Madam Wang and the accountant Zhou." },
+    { "id": "C2", "text": "The torn ledger page has a fresh smudge of green ink on its corner. The page lists three months of payments to a supplier called 'Hengda Tea'." },
+    { "id": "C3", "text": "The back-alley door was found unlatched after the blackout." }
+  ],
+  "suspects": [
+    {
+      "id": "lin",
+      "name": "Lin Xiao",
+      "role": "Waitress, 24",
+      "intro": "Quick, friendly, and visibly nervous tonight. Keeps glancing toward the kitchen.",
+      "ledger": {
+        "is_culprit": false,
+        "true_timeline": [
+          "9:15 finished clearing tables in the front room",
+          "9:25 went out the back-alley door to meet Chen the cook, with whom she is secretly in a relationship",
+          "9:30 lights went out while she was in the alley with Chen",
+          "9:40 came back in through the back-alley door; Old Guo the guard saw her there",
+          "9:42 lights came back on; she was in the back corridor"
+        ],
+        "knows": [
+          "While standing in the alley she saw a lantern moving inside the storeroom window around 9:33",
+          "Zhou always writes with a green-ink fountain pen; she has teased him about it"
+        ],
+        "secret": "She is dating Chen the cook; Madam Wang forbids staff relationships and she fears being fired",
+        "behaviour": "Truthful about where she was and what she saw, but evasive about WHO she was with. If pressed hard and the detective promises discretion, she admits she was with Chen. Never lies about times."
+      }
+    },
+    {
+      "id": "zhou",
+      "name": "Zhou Wenbo",
+      "role": "Accountant, 41",
+      "intro": "Precise, polite, adjusts his cuffs a lot. A fountain pen sticks out of his breast pocket.",
+      "ledger": {
+        "is_culprit": true,
+        "true_timeline": [
+          "9:10 working on the accounts at his desk in the office",
+          "9:28 walked to the back corridor and switched off the fuse box with his key",
+          "9:31 entered the storeroom with a small lantern, tore the page listing the fake 'Hengda Tea' payments (a shell supplier he invented to embezzle money)",
+          "9:36 heard footsteps, panicked, crumpled the page and hid it behind the oolong crate",
+          "9:38 returned to the office in the dark",
+          "9:42 lights came back on; he was at his desk"
+        ],
+        "knows": [
+          "Hengda Tea does not exist; he created it",
+          "His green-ink pen leaked on his fingers that evening"
+        ],
+        "secret": "He has embezzled about 60,000 yuan through fake Hengda Tea payments",
+        "behaviour": "Claims he stayed at his desk the whole time and never entered the storeroom. Lies ONLY about the crime and his movements from 9:28 to 9:38. Will say the fuse 'must have blown'. If asked about Hengda Tea, says it is 'a small supplier in Fujian' and changes the subject. Gets defensive about the green ink. Never confesses unless confronted with both the ink on the page AND the fuse box key or the lantern sighting; then becomes flustered but still does not fully confess."
+      }
+    },
+    {
+      "id": "guo",
+      "name": "Old Guo",
+      "role": "Night guard, 63",
+      "intro": "Gruff, slow-moving. Smells faintly of baijiu.",
+      "ledger": {
+        "is_culprit": false,
+        "true_timeline": [
+          "9:00 sitting on his stool near the back corridor",
+          "9:20 dozed off after a few sips from a hidden flask",
+          "9:30 woke up when the lights went out",
+          "9:34 walked down the corridor with a flashlight, heard paper rustling in the storeroom but assumed it was rats",
+          "9:40 saw Lin Xiao coming in through the back-alley door",
+          "9:42 lights came back on"
+        ],
+        "knows": [
+          "The fuse box door was closed and locked when he passed it at 9:34, so whoever switched it off had a key",
+          "He passed the office at about 9:35 and did not hear Zhou's abacus or see any light there"
+        ],
+        "secret": "He was drinking on duty and fell asleep",
+        "behaviour": "Truthful but vague about 9:20 to 9:30 (hides that he dozed off). Admits the nap only if the detective notices he cannot account for those minutes. Readily shares what he saw after 9:30."
+      }
+    }
+  ],
+  "solution": {
+    "culprit": "zhou",
+    "key_evidence": [
+      "Green ink smudge on the torn page matches Zhou's green-ink pen (C2 + Lin's knowledge or Zhou's own pen)",
+      "Fuse box was switched off by hand and locked afterwards; only Wang and Zhou hold keys (C1 + Guo)",
+      "Zhou claims he was at his desk, but Guo passed the dark, silent office at 9:35, and Lin saw a lantern in the storeroom at 9:33",
+      "The torn page lists Hengda Tea payments, the entries Zhou had a motive to destroy"
+    ],
+    "minimum_to_prove": "Name Zhou AND cite at least two independent pieces of evidence from the list, at least one of which breaks his alibi or ties him physically to the page."
+  },
+  "baseline": {
+    "lin": [
+      { "keywords": ["where", "9:30", "lights", "blackout"], "line": "I was near the back door when the lights went out." },
+      { "keywords": ["saw", "see", "notice"], "line": "I saw a light in the storeroom window." },
+      { "keywords": ["zhou", "pen", "ink"], "line": "Mr. Zhou always uses green ink." }
+    ],
+    "zhou": [
+      { "keywords": ["where", "9:30", "lights", "blackout"], "line": "I was at my desk the whole time." },
+      { "keywords": ["fuse", "key"], "line": "The fuse must have blown." },
+      { "keywords": ["hengda", "supplier"], "line": "Hengda is a small supplier in Fujian." }
+    ],
+    "guo": [
+      { "keywords": ["where", "9:30", "lights", "blackout"], "line": "I was on my stool by the corridor." },
+      { "keywords": ["saw", "see", "hear", "notice"], "line": "I saw Lin come in the back door at 9:40." },
+      { "keywords": ["fuse", "box"], "line": "The fuse box was locked when I walked past." }
+    ]
+  }
+}
