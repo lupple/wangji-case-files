@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case Files of Wang Ji — Case 01</title>
+<style>
+body{font-family:Georgia,serif;max-width:780px;margin:2rem auto;padding:0 1rem;background:#f7f2e7;color:#2b2118}
+h1{font-size:1.5rem;margin-bottom:.2rem}.note{font-size:.85rem;color:#776}
+.log{border:1px solid #c9b896;background:#fffdf6;padding:1rem;min-height:240px;margin:1rem 0}
+.log div{margin:.45rem 0}.p{color:#6b3a1f}.you{color:#1f4d6b}.sys{color:#8a6d1f;font-style:italic}
+input,textarea{width:100%;padding:.6rem;margin:.4rem 0;box-sizing:border-box;font:inherit}
+button{padding:.5rem 1rem;margin:.2rem .4rem .2rem 0;cursor:pointer;font:inherit}
+button.on{background:#6b3a1f;color:#fff}
+#notes{background:#fffdf6;border:1px solid #c9b896;padding:.6rem 1rem;font-size:.9rem}#notes li{margin:.2rem 0}
+#score{white-space:pre-wrap;background:#fffdf6;border:1px solid #c9b896;padding:1rem;display:none;margin-top:1rem}
+</style></head><body>
+<h1>Case Files of Wang Ji</h1>
+<p class="note" id="note">Loading…</p>
+<h2 id="title"></h2>
+<div>
+  Patient engine:
+  <button id="mStep5" class="on">Step 5 patient</button>
+  <button id="mBase">Baseline (no Step 5)</button>
+  <span class="note">Same case, same questions — compare what each patient can do.</span>
+</div>
+<div class="log" id="log"></div>
+<div id="notes"><b>Case notes</b> <span class="note" id="noteCount"></span><ul id="noteList"></ul></div>
+<input id="q" placeholder="Ask the patient… e.g. How did this start? What is your pulse like?">
+<button id="ask">Ask</button>
+<button id="hint">Hint</button><span class="note" id="hintInfo"></span>
+<h3>Your diagnosis</h3>
+<textarea id="dx" rows="4" placeholder="What is the pattern? What must NOT be done? How should it be treated? (English or 中文 both scored)"></textarea>
+<button id="submit">Submit diagnosis</button>
+<div id="score"></div>
+<script>
+let mode='step5',hintsUsed=0,hintCosts=[],history=[],factsTotal=0;const seen=new Set();
+const $=id=>document.getElementById(id),log=$('log');
+function say(who,text,cls){const d=document.createElement('div');d.className=cls;d.textContent=who+': '+text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
+function setMode(m){mode=m;$('mStep5').classList.toggle('on',m==='step5');$('mBase').classList.toggle('on',m==='baseline');
+ say('System',m==='step5'?'Step 5 now plays the patient and grades your diagnosis, bound to the case record.':'Baseline: keyword-matched patient and keyword scoring, no Step 5.','sys');}
+$('mStep5').onclick=()=>setMode('step5');$('mBase').onclick=()=>setMode('baseline');
+function hintLabel(){const n=hintsUsed+1;$('hintInfo').textContent=n<=hintCosts.length?`next hint costs ${hintCosts[n-1]} pts`:'no hints left';}
+function noteCount(){$('noteCount').textContent=`${seen.size} of ${factsTotal} recorded facts uncovered`;}
+function addNotes(ns){(ns||[]).forEach(n=>{if(seen.has(n.id))return;seen.add(n.id);const li=document.createElement('li');li.textContent=n.fact+' — '+n.en;$('noteList').appendChild(li);});noteCount();}
+async function load(){const c=await (await fetch('/api/case')).json();
+ $('title').textContent=c.title;$('note').textContent=c.note;hintCosts=c.hint_costs;factsTotal=c.facts_total;hintLabel();noteCount();
+ say('Patient',c.opening,'p');}
+async function ask(){const q=$('q').value.trim();if(!q)return;$('q').value='';say('You',q,'you');
+ const j=await post('/api/ask',{question:q,mode,history});
+ if(j.error){say('System','⚠ '+j.error,'sys');return;}
+ say('Patient',j.reply,'p');addNotes(j.notes);history.push({role:'user',content:q},{role:'assistant',content:j.reply});}
+$('ask').onclick=ask;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+$('hint').onclick=async()=>{const j=await post('/api/hint',{level:hintsUsed+1});
+ if(j.error){say('System',j.error,'sys');return;}
+ hintsUsed=j.level;say('Hint '+j.level+' (−'+j.cost+' pts)',j.hint,'sys');hintLabel();};
+$('submit').onclick=async()=>{const j=await post('/api/submit',{diagnosis:$('dx').value,hints_used:hintsUsed,mode});
+ const s=$('score');s.style.display='block';
+ if(j.error){s.textContent=j.error;return;}
+ s.textContent='Score: '+j.score+'/100  (raw '+j.raw_score+', hints −'+j.hint_deduction+')  · graded by '+j.judge+'\n'+
+  j.breakdown.map(b=>(b.hit?'✓ +':'✗ 0/')+b.points+' — '+b.criterion+(b.why?'\n     '+b.why:'')).join('\n')+
+  (j.feedback?'\n\nExaminer: '+j.feedback:'')+
+  '\n\nWang Ji: '+j.wang_ji.diagnosis+'\n'+j.wang_ji.diagnosis_en+
+  '\nTreatment: '+j.wang_ji.treatment+'\n'+j.wang_ji.treatment_en+
+  '\nOutcome: '+j.wang_ji.outcome+' — '+j.wang_ji.outcome_en+
+  '\n\nSource: 《'+j.source.book+'》 '+j.source.author+'\n'+j.source.url+'\n“'+j.source.original_text+'”';};
+load();
+</script></body></html>

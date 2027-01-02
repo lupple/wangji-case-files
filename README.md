@@ -1,125 +1,92 @@
-# Wangji Case Files
+# Case Files of Wang Ji
 
-**An interrogation mystery game where Step 5 plays every suspect, keeps their secrets straight, and catches your bad reasoning.**
+**Interrogate a real patient from a 1531 case record. Step 5 plays the patient and grades your diagnosis against the physician's own reasoning.**
 
 [Watch the walkthrough](https://youtu.be/VIDEO_ID)
 
 Category: Games & Interactive Experiences · Team Qibo (solo) · StepUp Hackathon 2026
 
----
+A historical case-record teaching
+game: interrogate a patient played by **Step 5** from a real case in Wang
+Ji's 《石山醫案》 (1531), then submit your diagnosis and be scored against
+Wang Ji's own reasoning, quoted from the source. Not medical advice.
 
-## The problem
+## Run
 
-Text mystery games have two failure modes:
-
-1. **Scripted suspects** (dialogue trees, keyword matching) break the moment you ask something the writer didn't anticipate. Players learn to "guess the keyword" instead of thinking like a detective.
-2. **Plain chatbot suspects** improvise freely, forget what they said three turns ago, contradict the hidden truth, and confess when pushed. There is no real case to solve.
-
-Players want suspects they can question in their own words **and** a mystery that stays fair and solvable.
-
-## What Wangji Case Files does
-
-You are the detective. Each case has a hidden **Truth Ledger** (who did what, where, when) and three suspects. You question them in free text, collect contradictions in your notebook, and make an accusation that must cite evidence.
-
-Step 5 drives three runtime decisions:
-
-| Step 5 role | Input | Decision it makes | Result in the game |
-|---|---|---|---|
-| **Suspect actor** | Your question + that suspect's private slice of the Truth Ledger + conversation so far | What this suspect would say: tell the truth, evade, or lie (only the culprit lies about the crime) | In-character answer that never breaks the hidden facts |
-| **Contradiction checker** | The new answer + everything every suspect has said | Whether the answer conflicts with an earlier statement or a known clue | A notebook entry: "Lin said she left at 9:00, but the guard saw her at 9:40" |
-| **Case judge** | Your accusation + the evidence you cite | Whether your reasoning actually proves guilt, not just whether you named the right person | Verdict with a short explanation; a lucky guess without evidence does not win |
-
-One more use that improves the experience: when you are stuck, Step 5 gives a **graded hint** that points to an unexplored contradiction without revealing the answer.
-
-## Example
-
-**Input 1 (question to a suspect):**
-> "Ms. Lin, where were you when the tea house lights went out?"
-
-Step 5 (as Lin, who is innocent but hiding an affair) evades about *who* she was with but stays truthful about *where*. The contradiction checker flags nothing new.
-
-**Input 2 (accusation):**
-> "It was the accountant Zhou. He said he never entered the storeroom, but his ink is on the ledger page found there."
-
-The case judge checks the cited statement and clue against the Truth Ledger and returns: **Solved**, with why the evidence holds.
-
-**Same accusation with no evidence** ("It was Zhou, he seems nervous") returns: **Not proven**, plus a hint.
-
-## With vs. without Step 5
-
-| | Scripted baseline (no Step 5) | Wangji Case Files (Step 5) |
-|---|---|---|
-| Free-text questions | Keyword match, falls back to "I don't know" | Answers any question in character |
-| Consistency | Fixed lines, consistent but rigid | Bound to the Truth Ledger; contradictions are logged, not invented |
-| Accusations | Correct name = win | Judged on the evidence cited |
-| Stuck players | No help | Graded hints from unexplored contradictions |
-
-The repo includes the baseline mode (`MODE=baseline`) so judges can run both side by side on the same case.
-
-## How success is measured
-
-- **Consistency:** suspects must not contradict their Truth Ledger slice. Tested by replaying a fixed set of questions and checking every answer against the ledger.
-- **Fairness:** a correct accusation with valid evidence is accepted; a correct name with no evidence is rejected. Tested with two accusation inputs per case.
-- **Playability:** a second case and feedback from test players. Results are recorded in `docs/test-results.md`.
-
-## Setup
-
-Requirements: Node.js 20+, a StepFun API key with Step 5 access.
-
-```bash
-git clone https://github.com/lupple/wangji-case-files
+```sh
 cd wangji-case-files
-npm install
-cp .env.example .env
-# put your key in .env as STEP_API_KEY=...  (server-side only, never in the browser)
-npm run dev
-# open http://localhost:3000
+python3 server.py          # http://127.0.0.1:8765
+python3 test_game.py       # offline tests, no API calls
+python3 live_test.py       # live Step 5 checks (needs a key)
 ```
 
-Environment variables:
+Python 3 stdlib only, no dependencies.
 
-| Variable | Purpose |
-|---|---|
-| `STEP_API_KEY` | StepFun API key, read only on the server |
-| `STEP_MODEL` | Step 5 model ID from the StepFun platform |
-| `MODE` | `step5` (default) or `baseline` |
+## What Step 5 does at runtime
 
-If the API call fails or times out, the game shows a clear in-world message ("The suspect falls silent. Try asking again.") and keeps your notebook intact. Empty questions are rejected before any API call.
+1. **Plays the patient.** Bound to the patient card (Truth Ledger): answers only
+   recorded facts, says "that wasn't noted" for anything else, deflects leading
+   and diagnosis questions.
+2. **Keeps your case notes.** Each reply also tags which recorded facts it
+   disclosed, so the notebook fills in as you interview ("5 of 12 facts uncovered").
+3. **Examines your diagnosis.** Step 5 grades meaning against Wang Ji's
+   reasoning and rubric, in English or 中文, and explains each criterion.
+   Baseline mode uses keyword matching instead.
+
+## Step 5 vs baseline (live run, 2027-01-02)
+
+| Player's diagnosis | Keyword baseline | Step 5 examiner |
+|---|---|---|
+| Correct, in English paraphrase | 75 | 100 |
+| Trap: "Kidneys are fine. Purge him, no need for tonify and descend." | 45 | 0 |
+| Correct, in 中文 | 100 | 100 |
+
+Patient replies took 1.2 to 3.1 s; grading 2.7 to 3.5 s. Reproduce with
+`python3 live_test.py` (about 10 small calls).
 
 ## How to play
 
-1. Pick a case and read the case file.
-2. Question any suspect in your own words.
-3. Watch the notebook fill with contradictions.
-4. Ask for a hint if stuck.
-5. Accuse a suspect and cite your evidence.
+1. Pick the patient engine: **Step 5 patient** or **Baseline (no Step 5)**.
+   Same case, same questions — the baseline is a deterministic keyword mock,
+   so judges can see exactly what Step 5 adds (natural multi-fact answers,
+   graceful "not recorded" instead of canned lines).
+2. Ask the patient questions. He answers only from the case record
+   (Truth Ledger): facts not in the record get "that wasn't noted", and he
+   will not name his illness — leading/diagnosis questions are deflected.
+3. Take tiered hints if stuck (costs 0 / 5 / 10 / 15 points, capped at 25).
+4. Submit your diagnosis (English or 中文). Step 5 grades it server-side
+   against Wang Ji's reasoning (keyword scoring in Baseline, or if Step 5 is
+   unreachable); the reveal quotes the original text with its source.
 
-## Built with Step Code
+## Step 5 configuration
 
-The main build was done in Step Code (Desktop/CLI) with Step 5 selected. For each feature I wrote the task and acceptance criteria first, let Step Code implement it, then tested and retested edge cases. Highlights:
+- Model: `STEPFUN_MODEL` env, default `step-5`, via
+  `https://api.stepfun.ai/v1/chat/completions`.
+- Auth: `STEPFUN_API_KEY` env if set; for local development the server
+  otherwise uses the Step Code OAuth bearer token
+  (`step auth print-bearer-token --provider step`). No key is stored in
+  this repo. If neither is available, Step 5 mode returns a clear error
+  and Baseline still plays — Step 5 is never faked.
+- The patient system prompt is built only from the patient card
+  (persona + facts + unknown policy). The scoring card and source text
+  never leave the server before submission (`/api/case` is player-facing
+  only; `case01.json` itself is not served).
 
-| Task | Acceptance criteria | Change & rationale | Test / retest |
-|---|---|---|---|
-| Suspect actor | Never reveals facts outside its ledger slice | Moved the ledger into a structured system section instead of free prose, so the model treats it as ground truth | Replay a fixed set of probing questions; retest after the change |
-| Contradiction checker | Flags real conflicts, no false alarms on paraphrases | Required it to quote both conflicting lines | Test a true conflict and a paraphrase |
-| Case judge | Rejects a right name with no evidence | Judge scores evidence, not the name | Test evidence vs. no-evidence accusations |
-| Failure handling | Game survives API errors and empty input | Added timeout, retry once, in-world error text | Remove the key and retest |
+## Status (2027-01-02)
 
-Session logs are kept privately and can be shared redacted on request.
+- Case 01 playable end-to-end: ask (Step 5 + baseline) → hints → submit →
+  scored reveal with quoted source. Source-verified against
+  https://jicheng.tw/tcm/book/石山醫案/index.html (明嘉靖祁门陈氏刊本）;
+  the book's section name is withheld from the player — it leaks the answer.
+- Verified live: Step 5 patient answers multi-fact questions from the
+  record, refuses to invent unrecorded details, tags disclosed facts for the
+  case notes, and grades diagnoses by meaning (see table above). Offline
+  suite covers leak guards, hint costs, notes, and keyword scoring.
+- Development workflow evidence: `STEPCODE_LOG.md`.
 
-## Project structure
+## Next
 
-```
-server/   API routes, Step 5 calls, Truth Ledger logic
-web/      game UI (case file, interrogation, notebook, accusation)
-cases/    case definitions with Truth Ledgers
-docs/     test results
-```
-
-## Roles
-
-Solo project by Team Qibo: design, writing, engineering and testing.
-
-## License
-
-MIT
+1. Expand to 10 cases from the verified shortlist.
+2. Demo video (≤3 min, English narration/subtitles, showing two Step 5
+   inputs) — link at the top of this README by 2027-01-06 23:00 Beijing.
+3. Keep the repo public through 2027-01-08 15:00 UTC.
